@@ -100,9 +100,9 @@
     if (settings.temp === 'calibrated' && model.cal) {
       A = model.A; off = model.off; name = 'calibrated temperament';
     } else {
+      // a′ stays exactly as calibrated; the other notes are placed around it
       const t = pre || Temperaments.byId('equal');
-      const f = fitTemperament(model, t.off);
-      A = 440 * Math.pow(2, f.shift / 1200); off = t.off; name = t.name;
+      A = model.A; off = t.off; name = t.name;
     }
     tuningCache = { key, A, off, name };
     return tuningCache;
@@ -384,7 +384,7 @@
       let fit = '';
       if (!isCal && model.cal) {
         const f = fitTemperament(model, t.off);
-        if (f.rms != null) fit = ` · your 4′ is ${f.rms.toFixed(1)}¢ rms from this · ${keyName(69)} = ${(440 * Math.pow(2, f.shift / 1200)).toFixed(2)}`;
+        if (f.rms != null) fit = ` · your 4′ is ${f.rms.toFixed(1)}¢ rms from this`;
       }
       const d = document.createElement('div');
       d.innerHTML = `${t.name}<small>${t.note}${fit}</small>`;

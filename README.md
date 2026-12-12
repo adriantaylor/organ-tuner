@@ -26,7 +26,7 @@ A tuner for pipe organs. It runs in the phone's browser and installs to the home
   - **Copy the 4′ Principal**, note for note, or
   - a named temperament: Equal, Vallotti, Young II, Werckmeister III, Kirnberger III, Kellner, 1/6-comma meantone, 1/4-comma meantone or Pythagorean.
 
-  A named temperament takes only its overall pitch from the calibration: the best fit across the notes you played. Each entry also shows how far your 4′ is from it. The calibration results name the closest match.
+  A named temperament keeps a′ exactly as calibrated, and places every other note around it. Each entry also shows how far your 4′ is from it. The calibration results name the closest match.
 - tune mutations pure or tempered
 - choose note names (Helmholtz c′, middle C = C4, or middle C = C3)
 - set microphone sensitivity.
