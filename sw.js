@@ -1,5 +1,5 @@
 // Offline cache: churches often have no signal.
-const CACHE = 'organ-tuner-v1';
+const CACHE = 'organ-tuner-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'pitch.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

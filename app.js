@@ -24,7 +24,8 @@
     save(k, v) { try { localStorage.setItem('ot.' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
   };
   const settings = Object.assign(
-    { names: 'helmholtz', temp: 'calibrated', gateDb: -60, foot: '8′', mode: 'auto', zoom: 50, lockKey: 60 },
+    { names: 'helmholtz', temp: 'calibrated', gateDb: -60, foot: '8′', mode: 'auto', zoom: 50, lockKey: 60,
+      detune: 'off', beats: 4, mutTune: 'pure' },
     store.load('settings', {}));
   const saveSettings = () => store.save('settings', settings);
   let cals = store.load('cals', []);
@@ -69,9 +70,25 @@
   }
   let model = deriveModel(cals.find((c) => c.id === activeId));
 
+  // pitch of key k at 8′, from the calibration
+  function base8(k) {
+    if (settings.temp === 'equal' || !model.cal) return model.Aeq * Math.pow(2, (k - 69) / 12);
+    return model.A * Math.pow(2, (k - 69) / 12 + model.off[((k % 12) + 12) % 12] / 1200);
+  }
+  const isMutation = (r) => !Number.isInteger(log2(r));
+  // the "straight" pitch for this rank: octaves pure; mutations pure or tempered
+  function unisonFreq(k, r) {
+    if (!isMutation(r) || settings.mutTune === 'pure') return base8(k) * r;
+    return base8(k + Math.round(12 * log2(r))); // the tempered note it sounds (2⅔′ on c → g″)
+  }
+  // celeste: a fixed number of beats/s sharp of the unison; angelica: flat
+  function detuneHz() {
+    const d = settings.detune;
+    return d === 'celeste' ? settings.beats : d === 'angelica' ? -settings.beats : 0;
+  }
   function targetFreq(k, r) {
-    if (settings.temp === 'equal' || !model.cal) return model.Aeq * Math.pow(2, (k - 69) / 12) * r;
-    return model.A * Math.pow(2, (k - 69) / 12 + model.off[k % 12] / 1200) * r;
+    const u = unisonFreq(k, r);
+    return Math.max(u * 0.5, u + detuneHz());
   }
 
   // ---------------- audio ----------------
@@ -125,7 +142,7 @@
     if (autoKey != null && Math.abs(centsOf(f, targetFreq(autoKey, r))) < 62) return autoKey; // hysteresis
     const kf = Math.round(69 + 12 * log2(f / (model.A * r)));
     let best = null, bestC = Infinity;
-    for (let k = kf - 1; k <= kf + 1; k++) {
+    for (let k = kf - 2; k <= kf + 2; k++) { // ±2: a celeste in the bass can be detuned by a semitone
       if (k < KEY_LO || k > KEY_HI) continue;
       const c = centsOf(f, targetFreq(k, r));
       if (Math.abs(c) < Math.abs(bestC)) { bestC = c; best = k; }
@@ -235,11 +252,15 @@
 
     const showKey = settings.mode === 'lock' ? settings.lockKey : disp.key;
     $('keyName').textContent = showKey != null ? keyName(showKey) : '–';
-    $('footName').textContent = foot.label;
+    const dHz = detuneHz();
+    $('footName').textContent = foot.label + (dHz > 0 ? ' Celeste' : dHz < 0 ? ' Angelica' : '');
     if (showKey != null) {
-      const ft = targetFreq(showKey, foot.r);
-      const isMut = !Number.isInteger(log2(foot.r));
-      $('targetLine').textContent = `target ${ft.toFixed(2)} Hz` + (isMut ? ' · pure (beatless)' : ` · sounds ${nearestNoteName(ft)}`);
+      const ft = targetFreq(showKey, foot.r), u = unisonFreq(showKey, foot.r);
+      const isMut = isMutation(foot.r);
+      const kind = isMut ? (settings.mutTune === 'pure' ? 'pure (beatless)' : 'tempered') : `sounds ${nearestNoteName(u)}`;
+      $('targetLine').textContent = dHz
+        ? `target ${ft.toFixed(2)} Hz = unison ${u.toFixed(2)} ${dHz > 0 ? '+' : '−'} ${Math.abs(dHz)} beats/s (${centsOf(ft, u) >= 0 ? '+' : '−'}${Math.abs(centsOf(ft, u)).toFixed(1)}¢)`
+        : `target ${ft.toFixed(2)} Hz · ${kind}`;
     } else {
       $('targetLine').textContent = 'Play a note';
     }
@@ -255,8 +276,14 @@
       } else {
         centsEl.textContent = (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(1) + '¢';
         centsEl.className = 'cents ' + cls(c);
-        const beats = Math.abs(disp.freq - disp.ft);
-        beatsEl.textContent = beats < 0.05 ? 'beatless' : `${beats.toFixed(beats < 10 ? 2 : 1)} beats/s ${c > 0 ? 'sharp' : 'flat'}`;
+        if (dHz) {
+          // what the ear hears: beating against the unison rank
+          const vsU = disp.freq - unisonFreq(disp.key, foot.r);
+          beatsEl.textContent = `${Math.abs(vsU).toFixed(2)} beats/s ${vsU >= 0 ? 'sharp' : 'flat'} of unison (aim ${Math.abs(dHz)})`;
+        } else {
+          const beats = Math.abs(disp.freq - disp.ft);
+          beatsEl.textContent = beats < 0.05 ? 'beatless' : `${beats.toFixed(beats < 10 ? 2 : 1)} beats/s ${c > 0 ? 'sharp' : 'flat'}`;
+        }
       }
       $('measLine').textContent = `${disp.freq.toFixed(2)} Hz`;
     } else {
@@ -289,6 +316,10 @@
     $('zoomBtn').textContent = '±' + settings.zoom + '¢';
     for (const b of document.querySelectorAll('#tempSeg button')) b.classList.toggle('on', b.dataset.temp === settings.temp);
     for (const b of document.querySelectorAll('#nameSeg button')) b.classList.toggle('on', b.dataset.names === settings.names);
+    for (const b of document.querySelectorAll('#mutSeg button')) b.classList.toggle('on', b.dataset.mut === settings.mutTune);
+    for (const b of document.querySelectorAll('#detuneSeg button')) b.classList.toggle('on', b.dataset.detune === settings.detune);
+    $('beatsVal').textContent = settings.beats.toFixed(1);
+    $('beatsBox').classList.toggle('disabled', settings.detune === 'off');
     $('sens').value = settings.gateDb;
     $('sensVal').textContent = `ignore sound below ${settings.gateDb} dB`;
     const cal = model.cal;
@@ -532,6 +563,16 @@
   $('setClose').onclick = () => $('setOverlay').classList.add('hidden');
   for (const b of document.querySelectorAll('#tempSeg button')) b.onclick = () => { settings.temp = b.dataset.temp; autoKey = null; saveSettings(); refreshControls(); };
   for (const b of document.querySelectorAll('#nameSeg button')) b.onclick = () => { settings.names = b.dataset.names; saveSettings(); refreshControls(); renderCalList(); };
+  for (const b of document.querySelectorAll('#mutSeg button')) b.onclick = () => { settings.mutTune = b.dataset.mut; autoKey = null; saveSettings(); refreshControls(); };
+  for (const b of document.querySelectorAll('#detuneSeg button')) {
+    b.onclick = () => { settings.detune = b.dataset.detune; autoKey = null; disp.sm = null; saveSettings(); refreshControls(); };
+  }
+  for (const b of document.querySelectorAll('#beatsBox button')) {
+    b.onclick = () => {
+      settings.beats = Math.max(0.5, Math.min(15, Math.round((settings.beats + +b.dataset.db) * 10) / 10));
+      autoKey = null; saveSettings(); refreshControls();
+    };
+  }
   $('sens').oninput = (e) => { settings.gateDb = +e.target.value; saveSettings(); refreshControls(); };
 
   // ---------------- start ----------------

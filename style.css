@@ -88,3 +88,13 @@ input[type=range] { width: 100%; accent-color: var(--gold); }
 @media (max-height: 700px) {
   .key { font-size: 64px; } .cents { font-size: 36px; } .footages button { padding: 9px 0; }
 }
+
+.detune { display: flex; gap: 8px; align-items: center; }
+.detune .seg { flex: 1; } .detune .seg button { flex: 1; padding: 8px 2px; font-size: 13px; white-space: nowrap; }
+#detuneSeg button[data-detune=celeste].on { background: #3a2f17; color: var(--gold); }
+#detuneSeg button[data-detune=angelica].on { background: #1b2a3a; color: #8fc3ff; }
+.beatsbox { display: flex; align-items: center; gap: 4px; background: var(--panel); border-radius: 12px; padding: 3px; }
+.beatsbox button { background: var(--panel2); border-radius: 9px; width: 32px; height: 32px; font-size: 18px; }
+.beatsbox span { font-size: 13px; color: var(--dim); min-width: 50px; text-align: center; }
+.beatsbox b { color: var(--text); font-size: 15px; }
+.beatsbox.disabled { opacity: .35; }

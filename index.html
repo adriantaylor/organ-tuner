@@ -28,6 +28,18 @@
 
   <section class="footages" id="footages"></section>
   <section class="footages mut" id="mutations"></section>
+  <section class="detune">
+    <div class="seg" id="detuneSeg">
+      <button data-detune="off">Unison</button>
+      <button data-detune="celeste">Celeste</button>
+      <button data-detune="angelica">Angelica</button>
+    </div>
+    <div class="beatsbox" id="beatsBox">
+      <button data-db="-0.5" aria-label="Fewer beats">−</button>
+      <span><b id="beatsVal">4.0</b> b/s</span>
+      <button data-db="0.5" aria-label="More beats">+</button>
+    </div>
+  </section>
 
   <section class="display">
     <div class="keyrow">
@@ -131,6 +143,14 @@
     <p class="hint">“Calibrated” copies the 4′ Principal note-for-note (keeps an unequal temperament).
       “Equal” uses only its overall pitch.</p>
 
+    <h3>Mutations (5⅓′, 2⅔′, 1⅗′, 1⅓′ …)</h3>
+    <div class="seg wide" id="mutSeg">
+      <button data-mut="pure">Pure (beatless)</button>
+      <button data-mut="tempered">Tempered</button>
+    </div>
+    <p class="hint">Pure: tuned beatless to the unison of the same key – a pure 12th (2⅔′) is 2.0¢ sharp of equal
+      temperament, a pure 17th (1⅗′) is 13.7¢ flat. Tempered: tuned to the tempered note it sounds, like any other rank.</p>
+
     <h3>Note names</h3>
     <div class="seg wide" id="nameSeg">
       <button data-names="helmholtz">c′ (Helmholtz)</button>
@@ -143,9 +163,9 @@
     <div class="sub small"><span id="sensVal"></span> · current level <span id="levelVal">–</span></div>
 
     <h3>About</h3>
-    <p class="hint">Mutations (5⅓′, 2⅔′, 1⅗′, 1⅓′ …) are tuned beatless to the unison of the same key – pure
-      intervals, not tempered. Mixture ranks: pick the footage the rank speaks at on that key.
-      Works offline once installed.</p>
+    <p class="hint">Celeste / Angelica: tuned a fixed number of beats per second sharp / flat of the unison
+      rank; the app shows the beat rate you are actually getting against the unison.
+      Mixture ranks: pick the footage the rank speaks at on that key. Works offline once installed.</p>
   </div>
 </div>
 

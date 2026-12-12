@@ -16,11 +16,14 @@ A tuner for pipe organs. It runs in the phone's browser and installs to the home
    - The strobe bands drift right when the pipe is sharp and left when it's flat, and stand still when it's in tune.
    - The beats-per-second figure is the beat rate you'd hear against the reference pitch.
 
-Mutations are tuned **pure** (beatless) against the unison of the same key, not tempered. For a mixture, choose the footage the rank speaks at on that key.
+**Celestes and Angelicas.** Under the footage buttons, choose **Celeste** (tuned sharp) or **Angelica** (tuned flat), then set the beat rate with − and +. The target is the unison pitch plus or minus that many beats per second. The readout shows the beat rate you're actually getting against the unison, for example "3.20 beats/s sharp of unison (aim 3.5)". Switch back to **Unison** for normal ranks.
+
+**Mutations** (10⅔′, 5⅓′, 3⅕′, 2⅔′, 1⅗′, 1⅓′) are tuned **pure** by default, meaning beatless against the unison of the same key. A pure 2⅔′ is 2.0¢ sharp of equal temperament and a pure 1⅗′ is 13.7¢ flat. If you prefer, Settings can switch mutations to **tempered**, so they're tuned to the tempered note they sound. For a mixture, choose the footage the rank speaks at on that key.
 
 **Settings** lets you:
 - switch between saved calibrations
 - choose calibrated temperament, or equal temperament at the calibrated pitch
+- tune mutations pure or tempered
 - choose note names (Helmholtz c′, middle C = C4, or middle C = C3)
 - set microphone sensitivity.
 
