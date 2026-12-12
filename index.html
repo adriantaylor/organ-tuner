@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#111214">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Organ Tuner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Organ Tuner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ TUNER ============ -->
+<main id="tuner">
+  <header class="bar">
+    <button id="calInfo" class="calinfo" aria-label="Calibration">
+      <span id="calName">Not calibrated</span>
+      <small id="calSub">Using a′ = 440 Hz, equal temperament</small>
+    </button>
+    <button id="btnCal" class="pill">Calibrate</button>
+    <button id="btnSettings" class="icon" aria-label="Settings">⚙</button>
+  </header>
+
+  <section class="footages" id="footages"></section>
+  <section class="footages mut" id="mutations"></section>
+
+  <section class="display">
+    <div class="keyrow">
+      <div id="keyName" class="key">–</div>
+      <div id="footName" class="foot">8′</div>
+    </div>
+    <div id="targetLine" class="sub">Play a note</div>
+    <canvas id="meter" height="150"></canvas>
+    <canvas id="strobe" height="56"></canvas>
+    <div class="readout">
+      <div id="cents" class="cents">–</div>
+      <div id="beats" class="beats">&nbsp;</div>
+    </div>
+    <div id="measLine" class="sub small">&nbsp;</div>
+  </section>
+
+  <section class="modes">
+    <div class="seg" id="modeSeg">
+      <button data-mode="auto" class="on">Auto</button>
+      <button data-mode="lock">Lock</button>
+    </div>
+    <div class="stepper" id="stepper">
+      <button data-step="-12" aria-label="Octave down">«</button>
+      <button data-step="-1" aria-label="Semitone down">‹</button>
+      <button data-step="1" aria-label="Semitone up">›</button>
+      <button data-step="12" aria-label="Octave up">»</button>
+    </div>
+    <button id="zoomBtn" class="pill small">±50¢</button>
+  </section>
+</main>
+
+<!-- ============ START OVERLAY (needs a tap to open the microphone) ============ -->
+<div id="startOverlay" class="overlay start">
+  <div class="card">
+    <h1>Organ Tuner</h1>
+    <p>Calibrate from the 4′ Principal, then tune every rank from 32′ to 1′ against it.</p>
+    <button id="btnStart" class="big">Start listening</button>
+    <p id="startErr" class="err"></p>
+  </div>
+</div>
+
+<!-- ============ CALIBRATION ============ -->
+<div id="calOverlay" class="overlay hidden">
+  <div class="sheet">
+    <header class="bar">
+      <h2>Calibration</h2>
+      <button id="calClose" class="icon" aria-label="Close">✕</button>
+    </header>
+
+    <div id="calIntro">
+      <p>Draw the <b>4′ Principal</b> only. Play <b>middle C up to the C above</b>, one semitone at a time,
+        holding each note until its box turns green. The app captures each pitch automatically.</p>
+      <label class="field">Name (church / organ)
+        <input id="calNameInput" type="text" placeholder="e.g. St Mary's – Great" autocomplete="off">
+      </label>
+      <button id="calBegin" class="big">Begin</button>
+    </div>
+
+    <div id="calGrid" class="calgrid hidden"></div>
+    <div id="calRun" class="hidden">
+      <div class="calnow">
+        <div id="calPrompt" class="calprompt">Play C</div>
+        <div id="calLive" class="sub">listening…</div>
+        <div class="progress"><div id="calProg"></div></div>
+      </div>
+      <div class="row">
+        <button id="calBack" class="pill">‹ Redo previous</button>
+        <button id="calSkip" class="pill">Skip note</button>
+      </div>
+    </div>
+
+    <div id="calDone" class="hidden">
+      <div id="calSummary" class="summary"></div>
+      <canvas id="tempChart" height="200"></canvas>
+      <p class="hint">Bars show each note's offset from equal temperament at the measured a′.
+        Tap a note above to re-record it.</p>
+      <div class="row">
+        <button id="calRedo" class="pill">Start again</button>
+        <button id="calSave" class="big">Use this calibration</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTINGS ============ -->
+<div id="setOverlay" class="overlay hidden">
+  <div class="sheet">
+    <header class="bar">
+      <h2>Settings</h2>
+      <button id="setClose" class="icon" aria-label="Close">✕</button>
+    </header>
+
+    <h3>Saved calibrations</h3>
+    <ul id="calList" class="list"></ul>
+
+    <h3>Tune to</h3>
+    <div class="seg wide" id="tempSeg">
+      <button data-temp="calibrated">Calibrated temperament</button>
+      <button data-temp="equal">Equal temp. at calibrated pitch</button>
+    </div>
+    <p class="hint">“Calibrated” copies the 4′ Principal note-for-note (keeps an unequal temperament).
+      “Equal” uses only its overall pitch.</p>
+
+    <h3>Note names</h3>
+    <div class="seg wide" id="nameSeg">
+      <button data-names="helmholtz">c′ (Helmholtz)</button>
+      <button data-names="c4">Middle C = C4</button>
+      <button data-names="c3">Middle C = C3</button>
+    </div>
+
+    <h3>Microphone sensitivity</h3>
+    <input id="sens" type="range" min="-80" max="-30" step="1">
+    <div class="sub small"><span id="sensVal"></span> · current level <span id="levelVal">–</span></div>
+
+    <h3>About</h3>
+    <p class="hint">Mutations (5⅓′, 2⅔′, 1⅗′, 1⅓′ …) are tuned beatless to the unison of the same key – pure
+      intervals, not tempered. Mixture ranks: pick the footage the rank speaks at on that key.
+      Works offline once installed.</p>
+  </div>
+</div>
+
+<script src="pitch.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

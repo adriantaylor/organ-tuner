@@ -1,0 +1,45 @@
+# Organ Tuner
+
+A tuner for pipe organs. It runs in the phone's browser and installs to the home screen on both Android and iPhone. Once installed it works offline.
+
+## How to use it
+
+1. **Calibrate.** Draw the 4′ Principal on its own and tap **Calibrate**. Play middle C up to the C above, one semitone at a time. Hold each note until its box turns green, which takes about 1.3 s. The app works out:
+   - the organ's pitch (a′ in Hz, as measured on the day, so the temperature of the building is included)
+   - each note's offset from equal temperament, so an unequal temperament is copied note for note.
+   If you play tenor C up to middle C instead, the app notices and labels the notes to match.
+2. **Tune.** Pick the footage of the rank you're working on (32′ to 1′, plus 10⅔′, 5⅓′, 3⅕′, 2⅔′, 1⅗′ and 1⅓′). Then play:
+   - **Auto** works out which key you're holding.
+   - **Lock** stays on one key. Use ‹ › to move a semitone and « » to move an octave. If the pipe is more than about half a semitone out, Lock tells you by how many semitones.
+3. Reading the display:
+   - The needle shows cents. Green means within ±1¢. Tap **±50¢** to zoom the scale to ±10¢.
+   - The strobe bands drift right when the pipe is sharp and left when it's flat, and stand still when it's in tune.
+   - The beats-per-second figure is the beat rate you'd hear against the reference pitch.
+
+Mutations are tuned **pure** (beatless) against the unison of the same key, not tempered. For a mixture, choose the footage the rank speaks at on that key.
+
+**Settings** lets you:
+- switch between saved calibrations
+- choose calibrated temperament, or equal temperament at the calibrated pitch
+- choose note names (Helmholtz c′, middle C = C4, or middle C = C3)
+- set microphone sensitivity.
+
+## Files
+
+| file | purpose |
+| --- | --- |
+| `pitch.js` | Pitch analysis. A McLeod autocorrelation finds the note. Then each harmonic's spectral peak is measured to sub-cent precision. |
+| `app.js` | Calibration, the targets for each footage, and the UI. |
+| `index.html`, `style.css` | Layout. |
+| `sw.js`, `manifest.webmanifest`, icons | Offline use and installing to the home screen. |
+| `test/pitch.test.js` | Synthetic pipe tests from 16 Hz to 8 kHz: `node test/pitch.test.js` |
+
+## Running it
+
+The microphone only works over **https** (or on `localhost`). To try it on a PC:
+
+```
+python -m http.server 8000
+```
+
+Then open http://localhost:8000. To use it on a phone, host the folder on any https static host, such as GitHub Pages or Netlify. Open it in Chrome (Android) or Safari (iPhone), then choose **Add to Home Screen** or **Install app**.
