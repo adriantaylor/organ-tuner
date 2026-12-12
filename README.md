@@ -22,7 +22,11 @@ A tuner for pipe organs. It runs in the phone's browser and installs to the home
 
 **Settings** lets you:
 - switch between saved calibrations
-- choose calibrated temperament, or equal temperament at the calibrated pitch
+- choose a temperament:
+  - **Copy the 4′ Principal**, note for note, or
+  - a named temperament: Equal, Vallotti, Young II, Werckmeister III, Kirnberger III, Kellner, 1/6-comma meantone, 1/4-comma meantone or Pythagorean.
+
+  A named temperament takes only its overall pitch from the calibration: the best fit across the notes you played. Each entry also shows how far your 4′ is from it. The calibration results name the closest match.
 - tune mutations pure or tempered
 - choose note names (Helmholtz c′, middle C = C4, or middle C = C3)
 - set microphone sensitivity.
@@ -32,10 +36,11 @@ A tuner for pipe organs. It runs in the phone's browser and installs to the home
 | file | purpose |
 | --- | --- |
 | `pitch.js` | Pitch analysis. A McLeod autocorrelation finds the note. Then each harmonic's spectral peak is measured to sub-cent precision. |
+| `temperaments.js` | Historical temperaments, built from how each fifth is tempered. |
 | `app.js` | Calibration, the targets for each footage, and the UI. |
 | `index.html`, `style.css` | Layout. |
 | `sw.js`, `manifest.webmanifest`, icons | Offline use and installing to the home screen. |
-| `test/pitch.test.js` | Synthetic pipe tests from 16 Hz to 8 kHz: `node test/pitch.test.js` |
+| `test/` | `node test/pitch.test.js` runs synthetic pipe tests from 16 Hz to 8 kHz. `node test/temperaments.test.js` checks the temperaments against published tables. |
 
 ## Running it
 

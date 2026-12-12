@@ -135,13 +135,10 @@
     <h3>Saved calibrations</h3>
     <ul id="calList" class="list"></ul>
 
-    <h3>Tune to</h3>
-    <div class="seg wide" id="tempSeg">
-      <button data-temp="calibrated">Calibrated temperament</button>
-      <button data-temp="equal">Equal temp. at calibrated pitch</button>
-    </div>
-    <p class="hint">“Calibrated” copies the 4′ Principal note-for-note (keeps an unequal temperament).
-      “Equal” uses only its overall pitch.</p>
+    <h3>Temperament</h3>
+    <p class="hint">A named temperament takes only its overall pitch from your 4′ calibration (the best fit
+      across the notes you played); each note is then placed exactly where that temperament puts it.</p>
+    <ul id="tempList" class="list"></ul>
 
     <h3>Mutations (5⅓′, 2⅔′, 1⅗′, 1⅓′ …)</h3>
     <div class="seg wide" id="mutSeg">
@@ -170,6 +167,7 @@
 </div>
 
 <script src="pitch.js"></script>
+<script src="temperaments.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

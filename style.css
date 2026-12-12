@@ -98,3 +98,5 @@ input[type=range] { width: 100%; accent-color: var(--gold); }
 .beatsbox span { font-size: 13px; color: var(--dim); min-width: 50px; text-align: center; }
 .beatsbox b { color: var(--text); font-size: 15px; }
 .beatsbox.disabled { opacity: .35; }
+.list li.muted { opacity: .45; }
+#tempList li div { line-height: 1.3; }

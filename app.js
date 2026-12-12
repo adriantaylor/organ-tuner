@@ -48,7 +48,7 @@
   // ---------------- calibration model ----------------
   // cal = { id, name, date, k0 (lowest key, 60=c′), f4: [13 sounding freqs on the 4′ or null] }
   function deriveModel(cal) {
-    const flat = { A: 440, Aeq: 440, off: new Array(12).fill(0), cal: null, maxDev: 0 };
+    const flat = { A: 440, Aeq: 440, off: new Array(12).fill(0), cal: null, maxDev: 0, e: null };
     if (!cal) return flat;
     const e = new Array(12).fill(null), n = new Array(12).fill(0);
     for (let i = 0; i <= 12; i++) {
@@ -66,14 +66,52 @@
     const off = e.map((v) => (v == null ? meanE - eA : v - eA));
     const meanOff = meanE - eA;
     const maxDev = Math.max(...off.map((o) => Math.abs(o - meanOff)));
-    return { A: 440 * Math.pow(2, eA / 1200), Aeq: 440 * Math.pow(2, meanE / 1200), off, cal, maxDev };
+    return { A: 440 * Math.pow(2, eA / 1200), Aeq: 440 * Math.pow(2, meanE / 1200), off, cal, maxDev, e };
   }
   let model = deriveModel(cals.find((c) => c.id === activeId));
 
-  // pitch of key k at 8′, from the calibration
+  // Fit a temperament to the calibration: the overall pitch shift that best matches the
+  // 4′ Principal notes captured, and how far (rms cents) the 4′ is from that temperament.
+  function fitTemperament(M, pre) {
+    if (!M.e) return { shift: 0, rms: null };
+    const d = [];
+    M.e.forEach((v, i) => { if (v != null) d.push(v - pre[i]); });
+    if (!d.length) return { shift: 0, rms: null };
+    const shift = d.reduce((a, b) => a + b, 0) / d.length;
+    const rms = Math.sqrt(d.reduce((a, b) => a + (b - shift) ** 2, 0) / d.length);
+    return { shift, rms };
+  }
+  function closestTemperament(M) {
+    let best = null;
+    for (const t of Temperaments.LIST) {
+      const f = fitTemperament(M, t.off);
+      if (f.rms != null && (!best || f.rms < best.rms)) best = { t, rms: f.rms };
+    }
+    return best;
+  }
+
+  // The reference in use: a′ and per-note offsets (cents from equal temperament, a′ = 0)
+  let tuningCache = null;
+  function tuning() {
+    const key = (model.cal ? model.cal.id : '-') + '|' + settings.temp;
+    if (tuningCache && tuningCache.key === key) return tuningCache;
+    let A, off, name;
+    const pre = Temperaments.byId(settings.temp);
+    if (settings.temp === 'calibrated' && model.cal) {
+      A = model.A; off = model.off; name = 'calibrated temperament';
+    } else {
+      const t = pre || Temperaments.byId('equal');
+      const f = fitTemperament(model, t.off);
+      A = 440 * Math.pow(2, f.shift / 1200); off = t.off; name = t.name;
+    }
+    tuningCache = { key, A, off, name };
+    return tuningCache;
+  }
+
+  // pitch of key k at 8′
   function base8(k) {
-    if (settings.temp === 'equal' || !model.cal) return model.Aeq * Math.pow(2, (k - 69) / 12);
-    return model.A * Math.pow(2, (k - 69) / 12 + model.off[((k % 12) + 12) % 12] / 1200);
+    const T = tuning();
+    return T.A * Math.pow(2, (k - 69) / 12 + T.off[((k % 12) + 12) % 12] / 1200);
   }
   const isMutation = (r) => !Number.isInteger(log2(r));
   // the "straight" pitch for this rank: octaves pure; mutations pure or tempered
@@ -314,7 +352,6 @@
     for (const b of document.querySelectorAll('#modeSeg button')) b.classList.toggle('on', b.dataset.mode === settings.mode);
     $('stepper').classList.toggle('disabled', settings.mode !== 'lock');
     $('zoomBtn').textContent = '±' + settings.zoom + '¢';
-    for (const b of document.querySelectorAll('#tempSeg button')) b.classList.toggle('on', b.dataset.temp === settings.temp);
     for (const b of document.querySelectorAll('#nameSeg button')) b.classList.toggle('on', b.dataset.names === settings.names);
     for (const b of document.querySelectorAll('#mutSeg button')) b.classList.toggle('on', b.dataset.mut === settings.mutTune);
     for (const b of document.querySelectorAll('#detuneSeg button')) b.classList.toggle('on', b.dataset.detune === settings.detune);
@@ -322,15 +359,38 @@
     $('beatsBox').classList.toggle('disabled', settings.detune === 'off');
     $('sens').value = settings.gateDb;
     $('sensVal').textContent = `ignore sound below ${settings.gateDb} dB`;
-    const cal = model.cal;
+    const cal = model.cal, T = tuning();
     if (cal) {
       $('calName').textContent = cal.name || 'Calibration';
-      $('calSub').textContent = `${keyName(69)} = ${model.A.toFixed(2)} Hz · ` +
-        (settings.temp === 'equal' ? `equal temp. (${keyName(69)} ${model.Aeq.toFixed(2)})` : 'calibrated temperament') +
-        ' · ' + new Date(cal.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      $('calSub').textContent = `${keyName(69)} = ${T.A.toFixed(2)} Hz · ${T.name} · ` +
+        new Date(cal.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
     } else {
       $('calName').textContent = 'Not calibrated';
-      $('calSub').textContent = `Using ${keyName(69)} = 440 Hz, equal temperament`;
+      $('calSub').textContent = `Using ${keyName(69)} = 440 Hz · ${T.name}`;
+    }
+    renderTempList();
+  }
+
+  function renderTempList() {
+    const ul = $('tempList');
+    ul.innerHTML = '';
+    const items = [{ id: 'calibrated', name: 'Copy the 4′ Principal', note: 'Each note exactly as calibrated – keeps whatever temperament the organ is in.' }]
+      .concat(Temperaments.LIST);
+    for (const t of items) {
+      const li = document.createElement('li');
+      const isCal = t.id === 'calibrated';
+      if (t.id === settings.temp || (isCal && settings.temp === 'calibrated')) li.classList.add('active');
+      if (isCal && !model.cal) li.classList.add('muted');
+      let fit = '';
+      if (!isCal && model.cal) {
+        const f = fitTemperament(model, t.off);
+        if (f.rms != null) fit = ` · your 4′ is ${f.rms.toFixed(1)}¢ rms from this · ${keyName(69)} = ${(440 * Math.pow(2, f.shift / 1200)).toFixed(2)}`;
+      }
+      const d = document.createElement('div');
+      d.innerHTML = `${t.name}<small>${t.note}${fit}</small>`;
+      d.onclick = () => { settings.temp = t.id; autoKey = null; saveSettings(); refreshControls(); };
+      li.appendChild(d);
+      ul.appendChild(li);
     }
   }
   buildFootButtons($('footages'), FOOTAGES);
@@ -467,7 +527,9 @@
     $('calSummary').innerHTML =
       `<div class="big-a">${aKey} = ${M.A.toFixed(2)} Hz</div>` +
       `<div class="sub" style="text-align:left">key ${aKey} on the 4′ sounds ${(2 * M.A).toFixed(2)} Hz · ` +
-      `${count} of 13 notes captured<br>Temperament: ${temperament}</div>`;
+      `${count} of 13 notes captured<br>Temperament: ${temperament}` +
+      (() => { const c = closestTemperament(M); return c && count >= 8 ? `<br>Closest named temperament: <b>${c.t.name}</b> (${c.rms.toFixed(1)}¢ rms)` : ''; })() +
+      `</div>`;
     drawTempChart(M);
   }
 
@@ -561,7 +623,6 @@
   function openSettings() { renderCalList(); refreshControls(); $('setOverlay').classList.remove('hidden'); }
   $('btnSettings').onclick = openSettings;
   $('setClose').onclick = () => $('setOverlay').classList.add('hidden');
-  for (const b of document.querySelectorAll('#tempSeg button')) b.onclick = () => { settings.temp = b.dataset.temp; autoKey = null; saveSettings(); refreshControls(); };
   for (const b of document.querySelectorAll('#nameSeg button')) b.onclick = () => { settings.names = b.dataset.names; saveSettings(); refreshControls(); renderCalList(); };
   for (const b of document.querySelectorAll('#mutSeg button')) b.onclick = () => { settings.mutTune = b.dataset.mut; autoKey = null; saveSettings(); refreshControls(); };
   for (const b of document.querySelectorAll('#detuneSeg button')) {
